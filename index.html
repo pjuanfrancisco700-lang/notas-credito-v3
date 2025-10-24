@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang='es'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
+<title>Notas de Crédito — Cambios de Helados</title>
+<meta name='theme-color' content='#000000'>
+<style>
+  :root{--bg:#ffffff;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--primary:#111111;--primary-contrast:#fff;--danger:#dc2626;--ok:#059669}
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+  .container{max-width:720px;margin:0 auto;padding:12px 16px 96px}
+  header{position:sticky;top:0;z-index:20;background:#ffffffd9;backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  header .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+  .title{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .subtitle{font-size:11px;color:var(--muted)}
+  .btn{height:40px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:#fff;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  .btn.primary{background:var(--primary);color:var(--primary-contrast);border-color:var(--primary)}
+  .btn:active{transform:scale(.98)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg button{height:40px;border:1px solid var(--border);border-radius:12px;background:#fff}
+  .seg button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .seg.motivo .active{background:var(--ok);border-color:var(--ok)} .seg.motivo .opt-50.active{background:var(--danger);border-color:var(--danger)}
+  .label{font-size:12px;color:#6b7280;margin:8px 0 6px}
+  .search{position:relative} .search input{width:100%;height:44px;border:1px solid var(--border);border-radius:12px;padding:0 12px 0 36px}
+  .search .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:#9ca3af}
+  .card{border:1px solid var(--border);border-radius:16px;background:#fff;padding:12px}
+  ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .line{display:flex;align-items:stretch;justify-content:space-between;gap:12px}
+  .name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .unit{font-size:12px;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:8px}
+  .qty button{width:40px;height:40px;border:1px solid var(--border);border-radius:12px;background:#fff}
+  .qty input{width:64px;height:40px;text-align:center;border:1px solid var(--border);border-radius:12px}
+  .bar-bottom{position:fixed;left:0;right:0;bottom:0;background:#ffffffe6;backdrop-filter:blur(8px);border-top:1px solid var(--border);z-index:30}
+  .bar-bottom .inner{max-width:720px;margin:0 auto;padding:12px 16px;display:grid;gap:8px}
+  .flex-between{display:flex;align-items:baseline;justify-content:space-between}
+  .note{font-size:12px;color:var(--danger)}
+  .drawer{position:fixed;left:0;right:0;bottom:0;z-index:40}
+  .scrim{position:fixed;inset:0;background:#0006}
+  .sheet{position:relative;background:#fff;border-radius:24px 24px 0 0;max-height:75vh;overflow:hidden}
+  .sheet header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+  .sheet .body{padding:8px 12px;overflow:auto;max-height:46vh}
+  .sheet .row{display:flex;align-items:start;justify-content:space-between;gap:12px;border:1px solid var(--border);border-radius:16px;padding:10px;margin:6px 0;background:#fff}
+  .row .trash{width:36px;height:36px;border:1px solid var(--border);border-radius:10px;background:#fff;color:#dc2626}
+  .pill{font-size:11px;color:#475569;border:1px solid var(--border);border-radius:999px;padding:4px 8px;display:inline-block}
+  .hint{font-size:11px;color:#6b7280}
+  .hidden{display:none} .mono{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <div class='row'>
+    <div>
+      <div class='title'>Notas de Crédito</div>
+      <div class='subtitle' id='metaSubtitle'>Demo de productos</div>
+    </div>
+    <label class='btn' for='fileInput'>📄 Cargar
+      <input id='fileInput' type='file' accept='.xlsx,.xls,.csv,.json' class='hidden'>
+    </label>
+  </div>
+</header>
+
+<div class='container'>
+  <section>
+    <div class='label'>Canal</div>
+    <div class='seg' id='canalSeg'>
+      <button data-value='detalle' class='active'>Detalle</button>
+      <button data-value='super24'>Super 24</button>
+    </div>
+  </section>
+
+  <section style='margin-top:12px'>
+    <div class='label'>Motivo</div>
+    <div class='seg motivo' id='motivoSeg'>
+      <button data-value='50' class='opt-50 active'>Falta de energía (50%)</button>
+      <button data-value='100' class='opt-100'>Falla de congelador (100%)</button>
+    </div>
+  </section>
+
+  <section style='margin-top:12px'>
+    <div class='label'>Buscar producto</div>
+    <div class='search'>
+      <span class='icon'>🔎</span>
+      <input id='search' placeholder='Escribe para filtrar…'>
+    </div>
+    <div class='hint' style='margin-top:6px'>Sugerencia: exporta tu Excel como CSV y cárgalo aquí para procesarlo sin dependencias.</div>
+  </section>
+
+  <section style='margin-top:12px'>
+    <div class='card'>
+      <ul class='list' id='productList'></ul>
+    </div>
+  </section>
+
+  <section style='margin-top:12px'>
+    <details>
+      <summary class='pill'>⋯ Más</summary>
+      <div style='margin-top:8px;display:grid;gap:10px'>
+        <div class='hint'>Carga <b>.csv</b> (recomendado) o <b>.json</b> con forma: [{"nombre":"...","precio_detalle":0,"precio_super24":0}].</div>
+        <textarea id='pasteArea' placeholder='Pega: Producto, Precio_Detalle, Precio_Super24' style='width:100%;height:120px;border:1px solid var(--border);border-radius:12px;padding:8px'></textarea>
+        <button class='btn' id='btnPaste'>Importar desde texto</button>
+        <button class='btn' id='btnExport'>Exportar JSON (para respaldo)</button>
+        <button class='btn' id='btnReset'>Vaciar resumen</button>
+      </div>
+    </details>
+  </section>
+</div>
+
+<div class='bar-bottom'>
+  <div class='inner'>
+    <div class='flex-between'>
+      <div class='subtitle'>Monto total</div>
+      <div class='mono' id='totalLabel' style='font-size:20px;font-weight:700'>Q0.00</div>
+    </div>
+    <div class='note mono' id='noteLabel'>Nota: Monto real a aplicar (50% Falta de energía): Q0.00</div>
+    <button class='btn primary' id='btnResumen'>Ver resumen (0)</button>
+  </div>
+</div>
+
+<div class='drawer hidden' id='drawer'>
+  <div class='scrim' id='scrim'></div>
+  <div class='sheet'>
+    <header>
+      <div>
+        <div style='font-weight:700'>Resumen</div>
+        <div class='subtitle'><span id='itemsCount'>0</span> ítem(s)</div>
+      </div>
+      <button class='btn' id='btnClose'>Cerrar</button>
+    </header>
+    <div class='body' id='resumeBody'></div>
+    <div style='padding:12px 16px;border-top:1px solid var(--border);display:grid;gap:8px'>
+      <div class='flex-between'>
+        <div class='subtitle'>Monto total</div>
+        <div class='mono' id='totalLabel2' style='font-size:20px;font-weight:700'>Q0.00</div>
+      </div>
+      <div class='note mono' id='noteLabel2'>Nota: Monto real a aplicar (50% Falta de energía): Q0.00</div>
+      <button class='btn' id='btnGuardar'>Guardar nota de crédito</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+  let products=[
+    {nombre:"Paleta Fresa",precio_detalle:4.5,precio_super24:4.25},
+    {nombre:"Paleta Chocolate",precio_detalle:5.0,precio_super24:4.75},
+    {nombre:"Cono Vainilla",precio_detalle:6.0,precio_super24:5.7},
+    {nombre:"Sándwich Helado",precio_detalle:7.5,precio_super24:7.0},
+  ];
+  let channel=localStorage.getItem('nc_channel')||'detalle';
+  let reason=localStorage.getItem('nc_reason')||'50';
+  let cart=JSON.parse(localStorage.getItem('nc_cart')||'[]');
+
+  const $ = (q)=>document.querySelector(q);
+  const $$= (q)=>Array.from(document.querySelectorAll(q));
+  const fmtQ=(n)=>'Q'+(Number(n)||0).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function priceFor(p){const d=+p.precio_detalle||0,s=+p.precio_super24||0;return channel==='detalle'?d:(s>0?s:d);}
+
+  function syncMeta(){ $('#metaSubtitle').textContent=products.length?(products.length+' productos • '+(channel==='detalle'?'Detalle':'Super 24')):'Demo de productos'; }
+
+  function renderList(){
+    const q=$('#search').value.trim().toLowerCase();
+    const list=$('#productList'); list.innerHTML='';
+    const filtered=!q?products:products.filter(p=>(p.nombre||'').toLowerCase().includes(q));
+    filtered.forEach(p=>{
+      const unit=priceFor(p);
+      const line=cart.find(i=>i.nombre===p.nombre&&i.precioUnit===unit);
+      const qty=line?.cantidad||0;
+      const li=document.createElement('li'); li.className='line'; li.innerHTML=`
+        <div style="min-width:0">
+          <div class="name">${p.nombre}</div>
+          <div class="unit">${fmtQ(unit)} <span style="font-size:11px">/ unidad</span></div>
+        </div>
+        <div class="qty">
+          <button aria-label="Restar">–</button>
+          <input inputmode="numeric" pattern="[0-9]*" value="${qty}">
+          <button aria-label="Sumar" style="background:#000;color:#fff">+</button>
+        </div>`;
+      const [btnMinus,input,btnPlus]=li.querySelectorAll('button,input,button');
+      btnMinus.addEventListener('click',()=>addItem(p,-1));
+      btnPlus.addEventListener('click',()=>addItem(p,1));
+      input.addEventListener('change',()=>setQty(p,input.value));
+      list.appendChild(li);
+    });
+  }
+
+  function addItem(prod,delta){
+    const unit=priceFor(prod);
+    const idx=cart.findIndex(i=>i.nombre===prod.nombre&&i.precioUnit===unit);
+    if(idx===-1&&delta>0){cart.push({nombre:prod.nombre,cantidad:1,precioUnit:unit});}
+    else if(idx>=0){const n=cart[idx].cantidad+delta; if(n<=0)cart.splice(idx,1); else cart[idx].cantidad=n;}
+    persist(); renderList(); renderSummary();
+  }
+  function setQty(prod,qty){
+    const n=Math.max(0,Number(qty)||0),unit=priceFor(prod);
+    const idx=cart.findIndex(i=>i.nombre===prod.nombre&&i.precioUnit===unit);
+    if(n===0&&idx>=0)cart.splice(idx,1);
+    else if(idx===-1&&n>0)cart.push({nombre:prod.nombre,cantidad:n,precioUnit:unit});
+    else if(idx>=0)cart[idx].cantidad=n;
+    persist(); renderList(); renderSummary();
+  }
+  function removeLine(line){ cart=cart.filter(i=>!(i.nombre===line.nombre&&i.precioUnit===line.precioUnit)); persist(); renderList(); renderSummary(); }
+  function totals(){ const total=cart.reduce((a,i)=>a+i.cantidad*i.precioUnit,0); const pct=reason==='50'?0.5:1; return {total,applied:total*pct}; }
+  function renderSummary(){
+    const {total,applied}=totals();
+    $('#totalLabel').textContent=fmtQ(total);
+    $('#totalLabel2').textContent=fmtQ(total);
+    const note=`Nota: Monto real a aplicar (${reason==='50'?'50% Falta de energía':'100% Falla de congelador'}): ${fmtQ(applied)}`;
+    $('#noteLabel').textContent=note; $('#noteLabel2').textContent=note;
+    $('#btnResumen').textContent=`Ver resumen (${cart.length})`;
+  }
+  function openDrawer(){ $('#drawer').classList.remove('hidden'); renderDrawer(); }
+  function closeDrawer(){ $('#drawer').classList.add('hidden'); }
+  function renderDrawer(){
+    const body=$('#resumeBody'); body.innerHTML=''; $('#itemsCount').textContent=cart.length;
+    cart.forEach(i=>{ const row=document.createElement('div'); row.className='row'; row.innerHTML=`
+      <div style="min-width:0">
+        <div class="name">${i.nombre}</div>
+        <div class="unit">${fmtQ(i.precioUnit)} × ${i.cantidad} = <b>${fmtQ(i.precioUnit*i.cantidad)}</b></div>
+      </div>
+      <button class="trash">🗑</button>`;
+      row.querySelector('.trash').addEventListener('click',()=>removeLine(i));
+      body.appendChild(row);
+    });
+  }
+  function persist(){ localStorage.setItem('nc_channel',channel); localStorage.setItem('nc_reason',reason); localStorage.setItem('nc_cart',JSON.stringify(cart)); }
+
+  // Importadores
+  $('#fileInput').addEventListener('change', (e)=>{
+    const f=e.target.files?.[0]; if(!f)return;
+    const name=f.name.toLowerCase();
+    if(name.endsWith('.csv')){
+      const r=new FileReader(); r.onload=()=>{ const rows=parseCSV(String(r.result||'')); if(rows.length){ products=rows; syncMeta(); renderList(); persist(); $('#metaSubtitle').textContent=`${products.length} productos • ${f.name}`; } }; r.readAsText(f,'utf-8');
+    }else if(name.endsWith('.json')){
+      const r=new FileReader(); r.onload=()=>{ try{ const json=JSON.parse(String(r.result||'[]')); if(Array.isArray(json)){ products=json.map(sanitizeRow).filter(Boolean); syncMeta(); renderList(); persist(); $('#metaSubtitle').textContent=`${products.length} productos • ${f.name}`; } }catch{ alert('JSON inválido'); } }; r.readAsText(f,'utf-8');
+    }else if(name.endsWith('.xlsx')||name.endsWith('.xls')){
+      alert('Para .xlsx/.xls usa exportar a CSV o JSON para mantener el archivo 100% sin dependencias.');
+    }else{ alert('Formato no reconocido. Usa CSV o JSON.'); }
+    e.target.value='';
+  });
+  $('#btnPaste').addEventListener('click',()=>{ const t=$('#pasteArea').value.trim(); if(!t){alert('No hay contenido.');return;} const rows=parseCSV(t); if(rows.length){ products=rows; syncMeta(); renderList(); persist(); $('#metaSubtitle').textContent=`${products.length} productos • pegado`; } });
+  $('#btnExport').addEventListener('click',()=>{ const blob=new Blob([JSON.stringify(products,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='productos.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); });
+  $('#btnReset').addEventListener('click',()=>{ cart=[]; persist(); renderSummary(); renderList(); });
+
+  function parseCSV(text){
+    const lines=text.split(/\r?\n/).filter(Boolean); if(!lines.length)return[];
+    const head=lines[0].split(/,|;|\t/).map(s=>s.trim().toLowerCase());
+    const data=lines.slice(1).map(line=>line.split(/,|;|\t/));
+    const iN=findIdx(head,['producto','nombre','descripcion','articulo','item']);
+    const iD=findIdx(head,['precio_detalle','detalle','precio unidad detalle','precio unidad (detalle)','precio_unitario(q)','precio','precio detalle']);
+    const iS=findIdx(head,['precio_super24','super 24','super','precio unidad super 24','precio unidad (super 24)','precio super24']);
+    const rows=[]; data.forEach(cols=>{ const nombre=(cols[iN]||'').toString().trim(); if(!nombre)return; const det=toNum(cols[iD]); const sup=toNum(cols[iS]); rows.push({nombre,precio_detalle:det,precio_super24:sup}); }); return rows;
+  }
+  function toNum(v){ if(v==null)return 0; const s=String(v).replace(/[^0-9.,-]/g,'').replace(',','.'); const n=parseFloat(s); return isNaN(n)?0:n; }
+  function findIdx(head,keys){ for(const k of keys){ const i=head.indexOf(k); if(i!==-1)return i; } return -1; }
+  function sanitizeRow(o){ if(!o) return null; const nombre=String(o.nombre||o.producto||''); const det=toNum(o.precio_detalle??o.detalle??o.precio); const sup=toNum(o.precio_super24??o.super24??o.super??0); if(!nombre) return null; return {nombre,precio_detalle:det,precio_super24:sup}; }
+
+  // Wiring
+  $$('#canalSeg button').forEach(b=>b.addEventListener('click',()=>{ channel=b.dataset.value; localStorage.setItem('nc_channel',channel); $$('#canalSeg button').forEach(x=>x.classList.toggle('active',x===b)); renderList(); renderSummary(); syncMeta(); }));
+  $$('#motivoSeg button').forEach(b=>b.addEventListener('click',()=>{ reason=b.dataset.value; localStorage.setItem('nc_reason',reason); $$('#motivoSeg button').forEach(x=>x.classList.toggle('active',x===b)); renderSummary(); }));
+  $('#search').addEventListener('input',renderList);
+  $('#btnResumen').addEventListener('click',()=>openDrawer());
+  $('#btnClose').addEventListener('click',closeDrawer);
+  $('#scrim').addEventListener('click',closeDrawer);
+  $('#btnGuardar').addEventListener('click',()=>{ const payload={canal:channel,motivo:reason,cart,totals:totals(),fecha:new Date().toISOString()}; const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='nota_credito.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1200); });
+
+  // Inicialización
+  $$('#canalSeg button').forEach(x=>x.classList.toggle('active',x.dataset.value===channel));
+  $$('#motivoSeg button').forEach(x=>x.classList.toggle('active',x.dataset.value===reason));
+  syncMeta(); renderList(); renderSummary();
+
+  // PWA (manifest + service worker)
+  const manifest={name:'Notas de Crédito — Cambios de Helados',short_name:'Notas de Crédito',start_url:'.',display:'standalone',background_color:'#ffffff',theme_color:'#000000',icons:[
+    {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Crect fill='black' width='100%25' height='100%25' rx='32'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='90' font-family='Arial'%3ENC%3C/text%3E%3C/svg%3E",sizes:'192x192',type:'image/svg+xml'},
+    {src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Crect fill='black' width='100%25' height='100%25' rx='64'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='220' font-family='Arial'%3ENC%3C/text%3E%3C/svg%3E",sizes:'512x512',type:'image/svg+xml'}]};
+  const mBlob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}); const mURL=URL.createObjectURL(mBlob); const link=document.createElement('link'); link.rel='manifest'; link.href=mURL; document.head.appendChild(link);
+
+  const swCode=`const CACHE='nc-cache-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./'])));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;e.respondWith(caches.match(r).then(x=>x||fetch(r).then(n=>{try{const cp=n.clone();caches.open(CACHE).then(c=>c.put(r,cp));}catch(e){}return n;}).catch(()=>caches.match('./'))));});`;
+  const swBlob=new Blob([swCode],{type:'text/javascript'}); const swURL=URL.createObjectURL(swBlob); if('serviceWorker' in navigator){navigator.serviceWorker.register(swURL);}
+})();
+</script>
+</body>
+</html>
